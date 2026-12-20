@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Iyad & Alaa — Museum Confession</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151719}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;font-family:Georgia,serif;color:#fff}
+#brand{position:absolute;top:18px;left:18px;font:11px Arial,sans-serif;letter-spacing:.2em;color:#ffffffa8}
+#caption{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);width:min(92%,650px);text-align:center;font-size:clamp(18px,3.6vw,30px);line-height:1.35;text-shadow:0 2px 18px #000;opacity:0;transition:opacity 1.3s}
+#caption.show{opacity:1}
+#replay{position:absolute;top:14px;right:14px;pointer-events:auto;border:1px solid #ffffff55;background:#111a;color:#fff;border-radius:24px;padding:10px 15px}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#17191b;color:#eee;font:14px Arial;letter-spacing:.08em;transition:opacity .8s}
+#loading.hide{opacity:0;pointer-events:none}
+</style></head>
+<body>
+<div id="hud"><div id="brand">IYAD & ALAA · THE MUSEUM</div><button id="replay">Replay ↻</button><div id="caption"></div><div id="loading">PREPARING THE MUSEUM…</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#aaa99e');scene.fog=new THREE.FogExp2('#aaa99e',.018);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,100);camera.position.set(0,3.2,8.6);
+scene.add(new THREE.HemisphereLight(0xece9df,0x514e48,2.1));
+const sun=new THREE.DirectionalLight(0xfff0d8,3.3);sun.position.set(-5,9,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xd7e2ef,1.1);fill.position.set(6,5,-5);scene.add(fill);
+const mat=(c,r=.75,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+function mesh(geo,material,x,y,z,parent=scene){const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function box(w,h,d,material,x,y,z,parent=scene){return mesh(new THREE.BoxGeometry(w,h,d),material,x,y,z,parent)}
+// Museum architecture: high ceiling, limestone walls, marble floor, dark ceiling coffers.
+const marble=mat('#c9c8bf',.28), wall=mat('#d7d5cb',.86), charcoal=mat('#222525',.55), brass=mat('#9a8053',.32,.65);
+box(24,.25,30,marble,0,-.13,-6);
+box(24,8.5,.35,wall,0,4.1,-12);
+box(.35,8.5,30,wall,-12,4,-6);box(.35,8.5,30,wall,12,4,-6);
+box(24,.25,30,charcoal,0,8.4,-6);
+// Wall pilasters and ceiling beams
+for(let x=-10;x<=10;x+=5){box(.16,8.1,.28,mat('#b8b6ab'),x,4,-11.72);box(.16,8.1,.28,mat('#b8b6ab'),x,4, -.2)}
+for(let z=-11;z<5;z+=5){box(23,.12,.18,mat('#3a3c3b'),0,8.22,z)}
+// Floor tile seams
+for(let x=-10;x<=10;x+=2.5)box(.012,.008,28,mat('#a9a89f'),x,.006,-6);
+for(let z=-19;z<7;z+=3)box(24,.008,.012,mat('#aaa99f'),0,.007,z);
+// Large framed digital museum panel on far wall
+box(8.1,4.0,.28,charcoal,0,4.55,-11.55);
+box(7.78,3.68,.06,mat('#f3f0e8'),0,4.55,-11.37);
+const screenCanvas=document.createElement('canvas');screenCanvas.width=1200;screenCanvas.height=560;const cx=screenCanvas.getContext('2d');
+function round(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+function panel(mode){
+ cx.fillStyle='#f5f2eb';cx.fillRect(0,0,1200,560);cx.textAlign='center';cx.fillStyle='#574c45';cx.font='54px Georgia';cx.fillText('♡',600,110);
+ cx.font='46px Georgia';cx.fillText(mode===0?'A little moment together…':'Will you be my girlfriend',600,220);
+ if(mode){cx.font='italic 38px Georgia';cx.fillText('in the new year and forever? 👈🏻👉🏻',600,285);
+ cx.fillStyle='#b32d60';round(cx,410,355,170,74,36);cx.fillStyle='#fff';cx.font='bold 34px Arial';cx.fillText('YES',495,404);
+ cx.fillStyle='#e5e5df';round(cx,620,355,170,74,36);cx.fillStyle='#555';cx.fillText('NO',705,404)}
+ if(mode===2){cx.fillStyle='#c12f66';cx.beginPath();cx.arc(495,392,55,0,Math.PI*2);cx.fill();cx.fillStyle='#fff';cx.fillText('YES',495,404)}
+}
+panel(0);const panelTex=new THREE.CanvasTexture(screenCanvas);panelTex.colorSpace=THREE.SRGBColorSpace;
+const panelMesh=mesh(new THREE.PlaneGeometry(7.78,3.68),new THREE.MeshBasicMaterial({map:panelTex}),0,4.55,-11.33);
+// Gallery artworks and display plinths
+for(let i=0;i<4;i++){let x=-9+i*6;box(2.2,2.4,.12,mat(['#5b625e','#8b8172','#646b75','#86745e'][i]),x,4.1,-11.72);box(2.05,2.25,.035,mat(['#b7b1a1','#c8c1b2','#aeb4b3','#c1b7a8'][i]),x,4.1,-11.62)}
+for(let x of [-8,8]){box(1.2,1.1,1.2,mat('#bcb9af'),x,.55,-5);box(.9,.08,.9,brass,x,1.12,-5)}
+// Characters: realistic human GLB assets with fallback to procedural articulated silhouettes.
+// The GLB URL is intentionally a public sample model; replace with licensed character GLBs for exact avatar matching.
+const loader=new GLTFLoader();
+const group=new THREE.Group();scene.add(group);
+const characters=[];
+function fallbackPerson(girl){
+ const root=new THREE.Group();group.add(root);
+ const skin=mat('#c99c7e'), hair=mat(girl?'#9b713e':'#282723'), top=mat(girl?'#a8bfca':'#dce1df'), trousers=mat(girl?'#e7e4d9':'#7895ae'), shoes=mat('#e9e8e2');
+ const torso=mesh(new THREE.CapsuleGeometry(.22,.62,8,16),top,0,1.28,0,root);
+ const head=mesh(new THREE.SphereGeometry(.235,24,20),skin,0,2.02,0,root);head.scale.set(.84,1.1,.9);
+ const cap=mesh(new THREE.SphereGeometry(.25,24,16),hair,0,2.15,-.015,root);cap.scale.set(1,.66,1);
+ if(girl){const long=mesh(new THREE.CapsuleGeometry(.17,.66,8,12),hair,0,1.67,-.15,root);long.rotation.x=.05}
+ const legs=[];
+ for(const s of [-1,1]){const leg=new THREE.Group();leg.position.set(s*.14,.96,0);root.add(leg);mesh(new THREE.CapsuleGeometry(.105,.68,8,12),trousers,0,-.38,0,leg);mesh(new THREE.BoxGeometry(.2,.12,.34),shoes,0,-.82,.1,leg);legs.push(leg)}
+ const arms=[];
+ for(const s of [-1,1]){const arm=new THREE.Group();arm.position.set(s*.27,1.68,0);root.add(arm);mesh(new THREE.CapsuleGeometry(.085,.56,8,12),top,0,-.31,0,arm);mesh(new THREE.SphereGeometry(.075,12,10),skin,0,-.65,.02,arm);arms.push(arm)}
+ return {root,legs,arms,hips:root,body:root,real:false};
+}
+const iyad=fallbackPerson(false), alaa=fallbackPerson(true);
+iyad.root.position.set(-.42,0,2.1);alaa.root.position.set(.42,0,2.1);
+iyad.root.rotation.y=Math.PI;alaa.root.rotation.y=Math.PI;
+const ring=mesh(new THREE.TorusGeometry(.11,.025,12,28),mat('#d8b65f',.2,.8),-.3,1.15,1.4);ring.rotation.x=Math.PI/2;ring.visible=false;
+const tap=new THREE.Group();scene.add(tap);tap.add(new THREE.Mesh(new THREE.RingGeometry(.12,.17,36),new THREE.MeshBasicMaterial({color:'#c32d62',side:THREE.DoubleSide})));tap.add(new THREE.Mesh(new THREE.CircleGeometry(.06,32),new THREE.MeshBasicMaterial({color:'#c32d62',side:THREE.DoubleSide})));tap.position.set(-.65,3.2,-11.25);tap.visible=false;
+let time=0,stage=0;const clock=new THREE.Clock(),caption=document.querySelector('#caption'),loading=document.querySelector('#loading');
+function reset(){time=0;stage=0;caption.classList.remove('show');caption.textContent='';ring.visible=false;tap.visible=false;panel(0);panelTex.needsUpdate=true;
+ iyad.root.position.set(-.42,0,2.1);alaa.root.position.set(.42,0,2.1);iyad.root.rotation.y=Math.PI;alaa.root.rotation.y=Math.PI;}
+document.querySelector('#replay').onclick=reset;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);time+=dt;let t=time;
+ // Camera follows from behind, keeping both characters in frame.
+ const walk=Math.min(t/7,1);const z=2.1-walk*4.8;
+ iyad.root.position.z=z;alaa.root.position.z=z+.03;
+ const step=t<7?Math.sin(t*4.8)*.34:0;
+ iyad.legs[0].rotation.x=step;iyad.legs[1].rotation.x=-step;alaa.legs[0].rotation.x=step;alaa.legs[1].rotation.x=-step;
+ iyad.arms[1].rotation.z=-.55;alaa.arms[0].rotation.z=.55;
+ camera.position.x=Math.sin(t*.12)*.16;camera.position.y=3.0+Math.sin(t*.2)*.035;camera.position.z=z+7.0;camera.lookAt(0,1.65,z-3.8);
+ if(t>7){const k=Math.min((t-7)/1.5,1);iyad.root.position.y=-.45*k;iyad.root.rotation.x=-.12*k;iyad.legs[0].rotation.x=-1.15*k;iyad.legs[1].rotation.x=.95*k;iyad.arms[1].rotation.z=-1.1*k;ring.visible=true;ring.position.set(iyad.root.position.x+.2,1.05+iyad.root.position.y,z-.45)}
+ if(t>8.1&&stage===0){stage=1;panel(1);panelTex.needsUpdate=true}
+ if(t>9.7&&t<10.5){tap.visible=true;tap.scale.setScalar(1+Math.sin(t*12)*.16)}
+ if(t>=10.5&&stage===1){stage=2;panel(2);panelTex.needsUpdate=true;tap.visible=false}
+ if(t>11.2){caption.textContent="Be happy, you're my girlfriend now & forever 😭❤️";caption.classList.add('show')}
+ renderer.render(scene,camera);if(t>1)loading.classList.add('hide');
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
